@@ -1,0 +1,258 @@
+/* ==========================================================================
+
+   SOLEA footer: styles taken from the exported Framer footer component.
+
+   Everything is scoped under .solea-footer so the rest of the site is
+
+   untouched. Breakpoint variants are the export's tablet and mobile
+
+   layouts (810px / 1200px) re-expressed as media queries.
+
+   ========================================================================== */
+
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDD-hdM8Efs.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDD-jNM8Efs.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDD-h9M8Efs.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDD-htM8Efs.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDD-iNM8.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnnOiss4.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnDOiss4.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnvOiss4.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnrOiss4.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06KnTOig.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face { font-family: "Cormorant Garamond Placeholder"; src: local("Times New Roman"); ascent-override: 96.16%; descent-override: 29.87%; line-gap-override: 0.00%; size-adjust: 96.09% }
+@font-face { font-family: "Inter Placeholder"; src: local("Arial"); ascent-override: 89.79%; descent-override: 22.36%; line-gap-override: 0.00%; size-adjust: 107.89% }
+
+
+/* --- Framer text primitives used by the footer --- */
+
+.solea-footer p.framer-text,
+.solea-footer div.framer-text,
+.solea-footer figure.framer-text,
+.solea-footer h1.framer-text,
+.solea-footer h2.framer-text,
+.solea-footer h3.framer-text,
+.solea-footer h4.framer-text,
+.solea-footer h5.framer-text,
+.solea-footer h6.framer-text,
+.solea-footer ol.framer-text,
+.solea-footer ul.framer-text {margin:0;padding:0}
+
+.solea-footer p.framer-text,
+.solea-footer div.framer-text,
+.solea-footer h1.framer-text,
+.solea-footer h2.framer-text,
+.solea-footer h3.framer-text,
+.solea-footer h4.framer-text,
+.solea-footer h5.framer-text,
+.solea-footer h6.framer-text,
+.solea-footer li.framer-text,
+.solea-footer ol.framer-text,
+.solea-footer ul.framer-text,
+.solea-footer mark.framer-text,
+.solea-footer span.framer-text:not([data-text-fill]) {font-family:var(--framer-font-family-preview,var(--framer-blockquote-font-family,var(--framer-font-family,Inter, Inter Placeholder, sans-serif)));font-style:var(--framer-font-style-preview,var(--framer-blockquote-font-style,var(--framer-font-style,normal)));font-weight:var(--framer-font-weight-preview,var(--framer-blockquote-font-weight,var(--framer-font-weight,400)));color:var(--framer-blockquote-text-color,var(--framer-text-color,#000));font-size:calc(var(--framer-blockquote-font-size,var(--framer-font-size,16px)) * var(--framer-font-size-scale,1));letter-spacing:var(--framer-blockquote-letter-spacing,var(--framer-letter-spacing,0));text-transform:var(--framer-blockquote-text-transform,var(--framer-text-transform,none));-webkit-text-decoration-line:var(--framer-blockquote-text-decoration,var(--framer-text-decoration,initial));text-decoration-line:var(--framer-blockquote-text-decoration,var(--framer-text-decoration,initial));-webkit-text-decoration-style:var(--framer-blockquote-text-decoration-style,var(--framer-text-decoration-style,initial));text-decoration-style:var(--framer-blockquote-text-decoration-style,var(--framer-text-decoration-style,initial));-webkit-text-decoration-color:var(--framer-blockquote-text-decoration-color,var(--framer-text-decoration-color,initial));text-decoration-color:var(--framer-blockquote-text-decoration-color,var(--framer-text-decoration-color,initial));text-decoration-thickness:var(--framer-blockquote-text-decoration-thickness,var(--framer-text-decoration-thickness,initial));text-decoration-skip-ink:var(--framer-blockquote-text-decoration-skip-ink,var(--framer-text-decoration-skip-ink,initial));text-underline-offset:var(--framer-blockquote-text-decoration-offset,var(--framer-text-decoration-offset,initial));line-height:var(--framer-blockquote-line-height,var(--framer-line-height,1.2em));text-align:var(--framer-blockquote-text-alignment,var(--framer-text-alignment,start));-webkit-text-stroke-width:var(--framer-text-stroke-width,initial);-webkit-text-stroke-color:var(--framer-text-stroke-color,initial);-moz-font-feature-settings:var(--framer-font-open-type-features,initial);-webkit-font-feature-settings:var(--framer-font-open-type-features,initial);font-feature-settings:var(--framer-font-open-type-features,initial);font-variation-settings:var(--framer-font-variation-axes-preview,var(--framer-font-variation-axes,normal));text-wrap:var(--framer-text-wrap-override,var(--framer-text-wrap))}
+
+
+/* --- Footer component (desktop) --- */
+
+.solea-footer .framer-Reoxu.framer-1imgu17,
+.solea-footer .framer-Reoxu .framer-1imgu17 {display:block}
+
+.solea-footer .framer-Reoxu.framer-4hq6ia {height:min-content;overflow:var(--overflow-clip-fallback,clip);flex-flow:column;place-content:center flex-start;align-items:center;gap:0;width:1104px;padding:0;display:flex;position:relative}
+
+.solea-footer .framer-Reoxu .framer-1i4oxhq {flex-flow:row;flex:none;place-content:flex-start;align-items:flex-start;gap:56px;width:100%;height:min-content;padding:56px 56px 64px;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-fbmriq {flex-flow:column;flex:1 0 0;place-content:flex-start;align-items:flex-start;gap:15px;width:1px;height:min-content;padding:0;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-tjpgzc {flex-flow:row;flex:none;place-content:center flex-start;align-items:center;gap:12px;width:100%;height:min-content;padding:0;text-decoration:none;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-3pgxi0 {-webkit-user-select:none;user-select:none;flex:none;width:44px;height:44px;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-m8cqoq {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:14px;left:30px}
+
+.solea-footer .framer-Reoxu .framer-6czdy2 {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:23px;left:24px}
+
+.solea-footer .framer-Reoxu .framer-zkpuip {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:23px;left:12px}
+
+.solea-footer .framer-Reoxu .framer-19b8mvn {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:14px;left:7px}
+
+.solea-footer .framer-Reoxu .framer-cwxta3 {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:4px;left:12px}
+
+.solea-footer .framer-Reoxu .framer-zwarbl {height:17px;overflow:var(--overflow-clip-fallback,clip);will-change:var(--framer-will-change-override,transform);flex:none;width:8px;position:absolute;top:4px;left:24px}
+
+.solea-footer .framer-Reoxu .framer-o6ivsi {flex:none;width:3px;height:3px;position:absolute;top:21px;left:21px}
+
+.solea-footer .framer-Reoxu .framer-t0c41 {white-space:pre-wrap;word-break:break-word;word-wrap:break-word;flex:1 0 0;width:1px;height:auto;position:relative}
+
+.solea-footer .framer-Reoxu .framer-14tvo0q {white-space:pre-wrap;word-break:break-word;word-wrap:break-word;flex:none;width:100%;max-width:290px;height:auto;position:relative}
+
+.solea-footer .framer-Reoxu .framer-1det2yy,
+.solea-footer .framer-Reoxu .framer-vepe3t,
+.solea-footer .framer-Reoxu .framer-145jp3q,
+.solea-footer .framer-Reoxu .framer-16ycjv9 {white-space:pre-wrap;word-break:break-word;word-wrap:break-word;flex:none;width:100%;height:auto;position:relative}
+
+.solea-footer .framer-Reoxu .framer-wa4qxa {flex:none;grid-template-rows:repeat(1,min-content);grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;justify-content:start;gap:24px;width:50%;height:min-content;padding:6px 0 0;display:grid;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-4zu6me,
+.solea-footer .framer-Reoxu .framer-1y1gofh,
+.solea-footer .framer-Reoxu .framer-gefh2j {flex-flow:column;flex:none;place-content:flex-start;place-self:start;align-items:flex-start;gap:16px;width:100%;height:min-content;padding:0;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-16qvkjq,
+.solea-footer .framer-Reoxu .framer-yuzl6v,
+.solea-footer .framer-Reoxu .framer-1rijuea {flex-flow:column;flex:none;place-content:flex-start;align-items:flex-start;gap:0;width:100%;height:min-content;padding:0;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Reoxu .framer-1pmt2i4-container,
+.solea-footer .framer-Reoxu .framer-t6lebj-container,
+.solea-footer .framer-Reoxu .framer-13uxuou-container,
+.solea-footer .framer-Reoxu .framer-1dq2l53-container,
+.solea-footer .framer-Reoxu .framer-1x9r67j-container,
+.solea-footer .framer-Reoxu .framer-1evbrc-container,
+.solea-footer .framer-Reoxu .framer-t09ktd-container,
+.solea-footer .framer-Reoxu .framer-iu8kur-container,
+.solea-footer .framer-Reoxu .framer-f8qmu1-container {flex:none;width:auto;height:auto;position:relative}
+
+.solea-footer .framer-Reoxu .framer-18y9d9q {height:420px;overflow:var(--overflow-clip-fallback,clip);flex-flow:column;flex:none;place-content:center;align-items:center;gap:0;width:100%;padding:0;display:flex;position:relative}
+
+.solea-footer .framer-Reoxu .framer-1labiek-container {flex:1 0 0;width:100%;height:1px;position:relative}
+
+.solea-footer .framer-Reoxu[data-border=true]:after,
+.solea-footer .framer-Reoxu [data-border=true]:after {content:"";border-width:var(--border-top-width,0) var(--border-right-width,0) var(--border-bottom-width,0) var(--border-left-width,0);border-color:var(--border-color,none);border-style:var(--border-style,none);box-sizing:border-box;border-radius:inherit;corner-shape:inherit;pointer-events:none;width:100%;height:100%;position:absolute;top:0;left:0}
+
+.solea-footer .framer-Pji24.framer-11l454s,
+.solea-footer .framer-Pji24 .framer-11l454s {display:block}
+
+.solea-footer .framer-Pji24.framer-1n50z1a {cursor:pointer;flex-flow:row;place-content:center flex-start;align-items:center;gap:5px;width:min-content;height:min-content;min-height:30px;padding:5px 0;text-decoration:none;display:flex;position:relative;overflow:visible}
+
+.solea-footer .framer-Pji24 .framer-85xio6 {white-space:pre;flex:none;width:auto;height:auto;position:relative}
+
+
+/* The export's top composition is 1104px wide. Keep that proportion while
+   the footer background and botanical bed stay full-bleed. */
+.solea-footer .framer-Reoxu .framer-1i4oxhq {width:100%;max-width:1104px;margin-inline:auto}
+
+
+/* --- Tablet variant (export: framer-v-1vsvaog) --- */
+
+@media (max-width: 1199.98px) {
+
+.solea-footer .framer-Reoxu .framer-1i4oxhq {gap:30px;padding:44px 36px 56px}
+
+.solea-footer .framer-Reoxu .framer-wa4qxa {gap:20px;width:56%}
+
+.solea-footer .framer-Reoxu .framer-18y9d9q {height:360px}
+
+}
+
+
+/* --- Mobile variant (export: framer-v-dydjc) --- */
+
+@media (max-width: 809.98px) {
+
+.solea-footer .framer-Reoxu .framer-1i4oxhq {flex-direction:column;gap:36px;padding:32px 24px}
+
+.solea-footer .framer-Reoxu .framer-fbmriq {flex:none;gap:13px;width:100%}
+
+.solea-footer .framer-Reoxu .framer-wa4qxa {flex-flow:column;place-content:flex-start;align-items:flex-start;gap:12px;width:100%;padding:0;display:flex}
+
+.solea-footer .framer-Reoxu .framer-4zu6me,
+.solea-footer .framer-Reoxu .framer-1y1gofh,
+.solea-footer .framer-Reoxu .framer-gefh2j {align-self:unset;gap:12px}
+
+.solea-footer .framer-Reoxu .framer-18y9d9q {height:300px}
+
+}
+
+
+/* --- Focus rings and reduced motion from the exported garden component --- */
+
+[data-wind-flowers]:focus-visible{outline:2px solid #C4CDBA!important;outline-offset:-5px}
+
+footer:has([data-wind-flowers]) a:not([data-wind-flowers]):focus-visible{outline:2px solid #E4E7DF!important;outline-offset:4px;border-radius:2px}
+
+@media (prefers-reduced-motion: reduce){footer:has([data-wind-flowers]) a,footer:has([data-wind-flowers]) a *{transition:none!important;animation:none!important}}
+
+
+/* --- Non-link footer entries (no destination exists in this project) --- */
+
+.solea-footer .framer-Pji24.solea-static-link { cursor: default; }
