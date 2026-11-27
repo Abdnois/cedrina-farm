@@ -127,10 +127,25 @@ only one where the shop actually works.
 
 ### GitHub Pages — static showcase
 
-**Not configured yet.** This repository has no `.github/` directory, no GitHub
-Actions workflow and no published Pages site, so GitHub builds and deploys
-nothing today. The notes below record exactly what a Pages deployment of this
-code base needs, so one can be added without guesswork.
+**Enabled, and currently serving the repository source rather than a build.**
+GitHub Pages is switched on for this repository in legacy mode
+(`build_type: "legacy"`), publishing the root of `main`
+(`source: { branch: "main", path: "/" }`) on every push. The site is live at
+<https://abdnois.github.io/cedrina-farm/>, and the `github-pages` environment
+holds three successful deployments: `cef11b1` from the previous project, then
+`df671e7` and `d4046fd` from this one. No GitHub Actions workflow is involved —
+`.github/` does not exist; legacy mode copies the committed files and publishes
+them unchanged.
+
+That is why the site does not render. `index.html` is published exactly as
+committed, so the browser is asked for `/src/main.tsx`, an unbundled TypeScript
+module whose root-absolute path leaves the project prefix and resolves to
+`https://abdnois.github.io/src/main.tsx` — a 404. `/favicon.svg` fails the same
+way. The source is downloadable (`/cedrina-farm/src/main.tsx` returns 200), and
+`dist/` is gitignored, so `/cedrina-farm/dist/client/index.html` does not exist
+on the site: the production build is never what Pages publishes.
+
+A working Pages deployment of this project needs all of the following:
 
 - **Build.** `npm run build`, which runs `vite build` and then
   `node scripts/postbuild.mjs`.
