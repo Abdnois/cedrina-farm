@@ -159,19 +159,6 @@
   outline-offset: 4px;
 }
 
-/* Static demo: the field is disabled, so the note stays quiet. */
-.ff__newsoff {
-  margin: 8px 0 0;
-  color: #b7b9ac;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.ff__newsinput:disabled {
-  color: #8f9287;
-  cursor: not-allowed;
-}
-
 .ff__newsdone {
   max-width: 290px;
   margin: 0;

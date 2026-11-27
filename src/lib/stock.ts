@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 
 import { apiUrl } from './api'
+import { SEED_STOCK } from './pricing'
 import { staticDemo } from './runtime'
 
-// Live stock from the Worker (GET /api/stock). Loading, error, unavailable and
-// ready are all real states the pages render. "unavailable" is the static
-// Pages build, which has no server at all — nothing is guessed in its place.
+// Stock from the Worker (GET /api/stock), or from the seed levels the Pages
+// build shares with it. Loading, error and ready are the states the pages
+// render; nothing is guessed in place of a failed check.
 export type StockState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'unavailable' }
   | { status: 'ready'; stock: Record<string, number> }
+
+/** Units available for a product, or null while the check is unresolved. */
+export const stockFor = (state: StockState | undefined, slug: string): number | null =>
+  state?.status === 'ready' ? (state.stock[slug] ?? 0) : null
 
 let cache: Promise<Record<string, number>> | null = null
 function load() {
@@ -25,7 +29,7 @@ function load() {
 }
 
 export function useStock(): StockState {
-  const [state, setState] = useState<StockState>(staticDemo ? { status: 'unavailable' } : { status: 'loading' })
+  const [state, setState] = useState<StockState>(staticDemo ? { status: 'ready', stock: SEED_STOCK } : { status: 'loading' })
   useEffect(() => {
     if (staticDemo) return
     let live = true

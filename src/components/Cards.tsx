@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 
 import { img, type Product } from '../content'
 import { cx } from '../lib/cx'
+import { stockFor, type StockState } from '../lib/stock'
 import { useStore } from '../lib/store'
-import type { StockState } from '../lib/stock'
 import { Badge, IconButton } from './ui'
 
 /**
@@ -43,9 +43,7 @@ export function JarTile({ product, className, tilt = 0, eager }: { product: Prod
   )
 }
 
-export function stockFor(state: StockState | undefined, slug: string): number | null {
-  return state?.status === 'ready' ? (state.stock[slug] ?? 0) : null
-}
+export { stockFor }
 
 export function ProductCard({ product, stock }: { product: Product; stock?: StockState }) {
   const { add, format, toast } = useStore()

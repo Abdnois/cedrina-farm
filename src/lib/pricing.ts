@@ -6,6 +6,13 @@ import { bag, products, type Product, type Size } from '../content'
 export type Line = { slug: string; size: string; qty: number }
 export const MAX_QTY = 12
 
+// Seed stock levels per product, shared by the Worker and the Pages demo adapter.
+// 0 = sold out, below 6 = "only N left".
+export const SEED_STOCK: Record<string, number> = Object.fromEntries(products.map((p) => [p.slug, 40]))
+SEED_STOCK['sanguinelle'] = 4
+SEED_STOCK['caponata'] = 0
+SEED_STOCK['gelsi-neri'] = 5
+
 /** Promo codes the Worker accepts. Replace with your commerce backend. */
 export const PROMOS: Record<string, { percent: number; label: string }> = {
   CEDRINA10: { percent: 10, label: '10% off your order' },

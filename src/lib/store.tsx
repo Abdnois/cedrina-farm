@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { currencies, type Currency, type Product } from '../content'
 import { usePersistent } from './persist'
 import { MAX_QTY, totals, type Line } from './pricing'
+import { stockFor, useStock } from './stock'
 
 // Bag, currency, orders, overlays and toasts. Bag, currency, delivery choice,
 // promo and order history persist in localStorage.
@@ -26,6 +27,8 @@ export interface Toast {
 
 interface Store {
   lines: Line[]
+  /** Most units of a product the shop can sell: its stock, capped at MAX_QTY. */
+  available: (slug: string) => number
   add: (p: Product, size: string, qty?: number) => void
   setQty: (slug: string, size: string, qty: number) => void
   remove: (slug: string, size: string) => void
@@ -87,19 +90,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [dismiss],
   )
 
+  const stock = useStock()
+  const available = useCallback(
+    (slug: string) => {
+      const n = stockFor(stock, slug)
+      return n === null ? MAX_QTY : Math.min(MAX_QTY, n)
+    },
+    [stock],
+  )
+
   const add = useCallback(
     (p: Product, size: string, qty = 1) =>
       setLines((ls) => {
+        const cap = available(p.slug)
+        if (cap < 1) return ls
         const hit = ls.find((l) => l.slug === p.slug && l.size === size)
-        if (hit) return ls.map((l) => (l === hit ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l))
-        return [...ls, { slug: p.slug, size, qty: Math.min(MAX_QTY, qty) }]
+        if (hit) return ls.map((l) => (l === hit ? { ...l, qty: Math.min(cap, l.qty + qty) } : l))
+        return [...ls, { slug: p.slug, size, qty: Math.min(cap, qty) }]
       }),
-    [setLines],
+    [available, setLines],
   )
   const setQty = useCallback(
     (slug: string, size: string, qty: number) =>
-      setLines((ls) => ls.map((l) => (l.slug === slug && l.size === size ? { ...l, qty: Math.max(1, Math.min(MAX_QTY, qty)) } : l))),
-    [setLines],
+      setLines((ls) =>
+        ls.map((l) => (l.slug === slug && l.size === size ? { ...l, qty: Math.max(1, Math.min(available(slug), qty)) } : l)),
+      ),
+    [available, setLines],
   )
   const remove = useCallback((slug: string, size: string) => setLines((ls) => ls.filter((l) => !(l.slug === slug && l.size === size))), [setLines])
   const clear = useCallback(() => setLines([]), [setLines])
@@ -108,8 +124,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const summary = useMemo(() => totals(lines, shipping, promo), [lines, shipping, promo])
 
   const value = useMemo<Store>(
-    () => ({ lines, add, setQty, remove, clear, shipping, setShipping, promo, setPromo, summary, currency, setCurrency, format, orders, addOrder, bagOpen, setBagOpen, menuOpen, setMenuOpen, toasts, toast, dismiss }),
-    [lines, add, setQty, remove, clear, shipping, setShipping, promo, setPromo, summary, currency, setCurrency, format, orders, addOrder, bagOpen, menuOpen, toasts, toast, dismiss],
+    () => ({ lines, available, add, setQty, remove, clear, shipping, setShipping, promo, setPromo, summary, currency, setCurrency, format, orders, addOrder, bagOpen, setBagOpen, menuOpen, setMenuOpen, toasts, toast, dismiss }),
+    [lines, available, add, setQty, remove, clear, shipping, setShipping, promo, setPromo, summary, currency, setCurrency, format, orders, addOrder, bagOpen, menuOpen, toasts, toast, dismiss],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

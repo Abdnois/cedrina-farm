@@ -11,7 +11,8 @@ picked to order, grown on the same terraces since 1961.
 > are illustrative content made for the demo. There is no operating farm, no
 > warehouse and no shop behind this repository. Checkout is a demonstration
 > as well: it validates the form and returns a reference number, but no
-> payment is taken, no order is stored and nothing ships.
+> payment is taken, no order reaches a real shop and nothing ships. The static
+> GitHub Pages build keeps the demo order in your own browser.
 
 The home page opens on a carousel of jars drifting over a maroon arch, with a
 ring of curved serif type behind them and a palette of its own for every jar.
@@ -25,7 +26,7 @@ blooms sway in the wind and lean away from the pointer.
 - `/shop`: catalogue with shelf filters, search and sort (all in the URL), live stock badges
 - `/shop/:slug`: product page with sizes, quantity, stock check, ingredients, pairings and related jars
 - `/farm`: farm story with timeline, stats, harvest calendar and visits
-- `/bag`: cart and checkout summary (delivery choice, promo code, delivery details, order placed through the Worker)
+- `/bag`: cart and checkout summary (delivery choice, promo code, delivery details, order placed through the Worker or, on Pages, the local adapter)
 - `/order/:reference`: order confirmation, kept on this device
 - `/styleguide`: tokens and every component in every state
 - anything else: 404
@@ -168,41 +169,40 @@ missing asset still fails rather than returning the page.
 
 `src/lib/runtime.ts` exports one flag, `staticDemo`, which is
 `import.meta.env.MODE === 'pages'`. The Pages build sets that mode; the Worker
-build (`npm run build`, `npm run dev`) does not. Every backend-shaped piece of
-UI branches on that one flag, so the same components serve both deployments and
-nothing is guessed at runtime.
+build (`npm run build`, `npm run dev`) does not. The storefront behaves the same
+on both; only the layer behind it changes.
 
-On Pages there is no server, so:
+`src/lib/backend.ts` is that layer. It exposes `applyPromo`, `placeOrder` and
+`subscribe` — the three calls the UI makes — and each one either posts to the
+Worker or, in the static build, answers locally from the same rules the Worker
+uses (`PROMOS`, `resolve`, `totals` and `SEED_STOCK` in `src/lib/pricing.ts`).
+The pages never talk to `fetch` directly, so the Worker implementation stays
+intact and nothing can answer twice.
 
-- **Stock is unknown.** `useStock()` returns `{ status: 'unavailable' }` and
-  never calls `/api/stock`. The larder and the product page both say "Stock
-  availability is currently unavailable."; no "in stock", "sold out" or "only
-  N left" claim is made. Adding to the bag still works, because the bag is
-  local.
-- **Promo codes are disabled.** The field and its Apply button are disabled with
-  "Promo codes cannot be validated in this static demo." No discount is ever
-  applied from an unverified code.
-- **The newsletter is disabled.** Both newsletter forms render a disabled field
-  and explain that subscriptions are unavailable; no address is collected or
-  stored.
-- **Checkout is a demonstration.** The layout is unchanged, but the button reads
-  "Demo checkout — unavailable" and is disabled, the summary reads "Estimated
-  subtotal" and "Estimated total", delivery prices carry "(est.)", and a line
-  above the summary says charges and totals are illustrative, not confirmed.
-  Name, email and address are disabled so no personal details are collected;
-  the country selector stays active so the delivery warning can be reached, and
-  the Bangladesh notice now sits above the delivery choices. No order is
-  created, no reference is invented, and no checkout data reaches
-  `localStorage` — only the cart, currency and delivery choice persist.
-- Browsing, filtering, sorting, product details and the bag all work.
+On Pages:
 
-On the Worker build the flag is false: the app calls `/api/stock`,
-`/api/promo`, `/api/order` and `/api/subscribe` and renders whatever they
-answer. A failed call is reported as a failure by `src/lib/api.ts`, never as a
-success, and those routes still have no payment provider, email tool or database
-behind them.
+- **Stock** comes from `SEED_STOCK`, the same table `GET /api/stock` serves: 40
+  per product, `sanguinelle` 4, `gelsi-neri` 5, `caponata` 0. The larder shows
+  "Sold out" and "Only N left" as usual, and the bag, the quantity steppers and
+  the checkout all cap a line at what is available.
+- **Promo codes** are checked against `PROMOS` (try `CEDRINA10` or
+  `BENVENUTO`); an unknown code is rejected with "That code is not valid."
+- **Checkout** validates the same fields the Worker validates and returns a
+  `CF-XXXXX` reference. The order is saved in `localStorage`
+  (`cedrina-orders`), the confirmation lives at `/order/:reference` and survives
+  a refresh, and the bag is cleared.
+- **The newsletter** validates the address and keeps it in
+  `cedrina-subscriptions`; nothing is sent anywhere.
 
-The Worker deployment below is the only one that runs the shop.
+Those demo orders and subscriptions are local to the browser: no payment is
+taken, no order reaches a shop and no email is delivered. The confirmation page
+says so, and the demo build adds the same note to the checkout.
+
+On the Worker build the flag is false and the same three calls go to
+`/api/promo`, `/api/order` and `/api/subscribe`; the pages render whatever those
+routes answer. A failed call is reported as a failure by `src/lib/api.ts`, never
+as a success, and those routes still have no payment provider, email tool or
+database behind them.
 
 ### Cloudflare Workers — full application
 

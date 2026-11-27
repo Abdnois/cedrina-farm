@@ -404,7 +404,6 @@ export const shop = {
   ],
   empty: { title: 'Nothing on this shelf', body: 'Try another word or clear the filters.', cta: 'Clear filters' },
   stockError: 'We could not check stock just now.',
-  stockUnavailable: 'Stock availability is currently unavailable.',
 }
 
 export const productPage = {
@@ -415,8 +414,6 @@ export const productPage = {
   inStock: 'In stock, ships in 2 days',
   checking: 'Checking stock…',
   sizes: 'Size',
-  /** Shown when stock cannot be verified (no server, or the check failed). */
-  stockUnavailable: 'Stock availability is currently unavailable.',
   quantity: 'Quantity',
   ingredients: 'Ingredients',
   pairings: 'Good with',
@@ -429,8 +426,6 @@ export const bag = {
   empty: { title: 'Your bag is empty', body: 'The larder is full, though.', cta: 'Visit the larder' },
   summary: 'Order summary',
   subtotal: 'Subtotal',
-  estimatedSubtotal: 'Estimated subtotal',
-  estimatedTotal: 'Estimated total',
   shipping: 'Delivery',
   discount: 'Discount',
   total: 'Total',
@@ -457,7 +452,9 @@ export const bag = {
 
 export const order = {
   title: 'Grazie!',
+  placed: 'Your order has been placed!',
   body: 'Your order is in. We will pack it by hand and email you when it leaves the farm.',
+  total: 'Total paid',
   reference: 'Order reference',
   missing: 'We could not find that order on this device.',
   again: 'Keep browsing',
@@ -485,24 +482,18 @@ export const notFound = {
   cta: 'Back to the farm',
 }
 
-/** Shown when `/api/*` has no server behind it: the static GitHub Pages build,
- *  or a Worker that cannot be reached. Nothing is faked in that case — no order
- *  is placed, no promo applied and no address subscribed. */
+/** Shown when a `/api/*` route answers with something that is not JSON, i.e.
+ *  the Worker is not reachable. Nothing is faked in that case — no order is
+ *  placed, no promo applied and no address subscribed. */
 export const api = {
-  unavailable:
-    'The shop’s server is not reachable here. This static GitHub Pages build can browse the larder, but orders, promo codes and the newsletter need the Cloudflare Worker deployment.',
+  unavailable: 'The shop’s server is not reachable. Check your connection and try again.',
 }
 
-/** The static GitHub Pages demonstration, where no server exists at all. These
- *  strings disable an action and explain why; none of them reports success. */
+/** Copy for the static GitHub Pages build, where `src/lib/backend.ts` answers
+ *  the API calls locally instead of a server. It says plainly that orders and
+ *  subscriptions are kept in this browser only. */
 export const demo = {
-  stock: 'Stock availability is currently unavailable.',
-  promo: 'Promo codes cannot be validated in this static demo.',
-  newsletter: 'Newsletter subscriptions are unavailable in this demo. No address is collected.',
-  checkout: {
-    label: 'Demo checkout — unavailable',
-    body: 'This is a static demonstration. No order will be placed, no payment will be taken, no delivery will be arranged, and nothing you type is sent to a shop.',
-    estimate: 'Delivery charges and totals are illustrative estimates, not confirmed prices.',
-    detailsLocked: 'Name, address and email are disabled in this demo, so no personal details are collected. The country selector stays active to show the delivery warning.',
-  },
+  newsletterDone: 'Thank you. This demo keeps your address in this browser only — no email is sent.',
+  orderNote:
+    'This is a demonstration order. It is saved in this browser only: no payment was taken, no order reaches a shop and nothing will ship.',
 }
