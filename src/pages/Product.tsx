@@ -92,7 +92,7 @@ function ProductView({ slug }: { slug: string }) {
                 <span className="sr-only">{copy.checking}</span>
               </>
             ) : stock.status === 'error' ? (
-              <span className="text-muted">{copy.inStock}</span>
+              <span className="text-muted">{copy.stockUnknown}</span>
             ) : soldOut ? (
               <span className="text-danger">{copy.soldOut}. The next batch is in the pan.</span>
             ) : n !== null && n < 6 ? (

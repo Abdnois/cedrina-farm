@@ -3,7 +3,10 @@
 
 /** All imagery routes through this one helper. Swap the files in
  *  public/images (same names) for real photography, or point IMAGE_BASE at a CDN. */
-const IMAGE_BASE = '/images'
+// Vite's base path: '/' on the Worker, '/cedrina-farm/' for the GitHub Pages
+// build. Stripping the trailing slash keeps the joined URLs free of '//'.
+const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
+const IMAGE_BASE = `${BASE}/images`
 export const img = (name: string) => `${IMAGE_BASE}/${name}.webp`
 
 export const brand = {
@@ -411,6 +414,8 @@ export const productPage = {
   inStock: 'In stock, ships in 2 days',
   checking: 'Checking stock…',
   sizes: 'Size',
+  /** Shown when /api/stock has no server to answer it (the Pages build). */
+  stockUnknown: 'Availability is confirmed when you place an order.',
   quantity: 'Quantity',
   ingredients: 'Ingredients',
   pairings: 'Good with',
@@ -475,4 +480,12 @@ export const notFound = {
   title: 'This path leads off the terrace',
   body: 'The page you were looking for is not here. Perhaps it was eaten.',
   cta: 'Back to the farm',
+}
+
+/** Shown when `/api/*` has no server behind it: the static GitHub Pages build,
+ *  or a Worker that cannot be reached. Nothing is faked in that case — no order
+ *  is placed, no promo applied and no address subscribed. */
+export const api = {
+  unavailable:
+    'The shop’s server is not reachable here. This static GitHub Pages build can browse the larder, but orders, promo codes and the newsletter need the Cloudflare Worker deployment.',
 }

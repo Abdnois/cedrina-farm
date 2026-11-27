@@ -106,7 +106,8 @@ npm run preview    # serve the built client
 Every photo goes through `img()` in `src/content.ts`, which reads
 `public/images/<name>.webp`. They are generated placeholders: replace each
 file with real photography under the same name, or point `IMAGE_BASE` at a
-CDN. Jar and crate shots are transparent cut-outs; product names are printed
+CDN. The paths carry the build's base, so they resolve at `/` and under
+`/cedrina-farm/` alike. Jar and crate shots are transparent cut-outs; product names are printed
 on the jar labels in CSS (`Jar` in `src/components/Cards.tsx`, positioned by
 each product's `label.y`), so a new product needs a wordless label photo and a
 `label` entry.
@@ -127,48 +128,57 @@ only one where the shop actually works.
 
 ### GitHub Pages — static showcase
 
-**Enabled, and currently serving the repository source rather than a build.**
-GitHub Pages is switched on for this repository in legacy mode
-(`build_type: "legacy"`), publishing the root of `main`
-(`source: { branch: "main", path: "/" }`) on every push. The site is live at
-<https://abdnois.github.io/cedrina-farm/>, and the `github-pages` environment
-records a successful deployment for every push to `main`, among them `cef11b1`
-from the previous project and `df671e7`, `d4046fd` and `bc678f1` from this one.
-No GitHub Actions workflow is involved —
-`.github/` does not exist; legacy mode copies the committed files and publishes
-them unchanged.
+Published from GitHub Actions to <https://abdnois.github.io/cedrina-farm/>.
+Pages uses `build_type: "workflow"`, so it serves the artefact
+`.github/workflows/pages.yml` uploads — `dist/client` — and never the repository
+root.
 
-That is why the site does not render. `index.html` is published exactly as
-committed, so the browser is asked for `/src/main.tsx`, an unbundled TypeScript
-module whose root-absolute path leaves the project prefix and resolves to
-`https://abdnois.github.io/src/main.tsx` — a 404. `/favicon.svg` fails the same
-way. The source is downloadable (`/cedrina-farm/src/main.tsx` returns 200), and
-`dist/` is gitignored, so `/cedrina-farm/dist/client/index.html` does not exist
-on the site: the production build is never what Pages publishes.
+The workflow runs on every push to `main` and on manual dispatch, with only
+`contents: read`, `pages: write` and `id-token: write`, one run at a time
+(`concurrency: pages`, and no cancellation of a run that is already publishing):
 
-A working Pages deployment of this project needs all of the following:
+1. `actions/checkout@v7` and `actions/setup-node@v7` (Node 24, npm cache).
+2. `npm ci` from the committed `package-lock.json`.
+3. `npm run build:pages` — `vite build --mode pages` followed by
+   `node scripts/postbuild.mjs pages`.
+4. `actions/configure-pages@v6`, then `actions/upload-pages-artifact@v5` with
+   `path: dist/client`.
+5. `actions/deploy-pages@v5` in the `github-pages` environment.
 
-- **Build.** `npm run build`, which runs `vite build` and then
-  `node scripts/postbuild.mjs`.
-- **Publish directory.** `dist/client`: `index.html` plus `assets/*.js` and
-  `assets/*.css`. The Worker bundle in `dist/cedrina_farm/` is not part of a
-  Pages deployment and must not be published.
-- **Base path.** A project Pages site is served from
-  `https://abdnois.github.io/cedrina-farm/`, so a Pages build needs
-  `base: '/cedrina-farm/'` in `vite.config.ts`. The config sets no `base`
-  today, so the current build targets the site root.
-- **What that base path would break.** `IMAGE_BASE` in `src/content.ts` is the
-  root-absolute `/images`, and the `BrowserRouter` in `src/App.tsx` sets no
-  `basename`. Both would have to follow `import.meta.env.BASE_URL` before a
-  subpath deployment showed its images and produced working links.
-- **Deep links.** The app is a single-page application (`/shop/:slug`, `/farm`,
-  `/bag`, …). Pages serves static files only, so direct requests for those
-  paths need a `404.html` copy of `index.html` to fall back on.
-- **API.** Pages serves static assets and nothing else. `GET /api/stock`,
-  `POST /api/promo`, `POST /api/order` and `POST /api/subscribe` do not exist
-  there, so stock badges, promo codes, the newsletter form and checkout all
-  fail on a Pages build. The pages render; the shop does not work. A Pages site
-  is a visual showcase of the design, not an operating storefront.
+The Worker bundle is built by that command but is not part of the upload, so
+the published site has no API.
+
+`--mode pages` is what sets `base: '/cedrina-farm/'` in `vite.config.ts`; plain
+`npm run build` keeps `/` for the Worker. Everything that builds a URL follows
+`import.meta.env.BASE_URL`, so one source serves both deployments:
+
+- `img()` in `src/content.ts` (`IMAGE_BASE`) and the footer atlas in
+  `src/components/FarmFooter.tsx`.
+- `BrowserRouter` in `src/App.tsx`, whose `basename` is empty at the root and
+  `/cedrina-farm` on Pages.
+- The favicon link in `index.html`, written as `%BASE_URL%favicon.svg`.
+
+Deep links are handled by `dist/client/404.html`, written by `postbuild.mjs` on
+the Pages build only: a copy of the built `index.html`, which Pages serves for
+any path it does not have. `/cedrina-farm/shop/smeraldo` therefore loads the app
+and the router renders the product. The response keeps its 404 status, so a
+missing asset still fails rather than returning the page.
+
+**What does not work on Pages.** Pages serves static files and nothing else, so
+`GET /api/health`, `GET /api/stock`, `POST /api/promo`, `POST /api/order` and
+`POST /api/subscribe` do not exist there. The storefront degrades honestly
+rather than faking a result:
+
+- Stock: the product page says "Availability is confirmed when you place an
+  order." and the larder says stock could not be checked, instead of claiming
+  items are in stock.
+- Checkout, promo codes and the newsletter: `/api/*` answers with HTML instead
+  of JSON, which `src/lib/api.ts` reports as "The shop's server is not reachable
+  here…". No order is placed, no discount applied and no address subscribed.
+- Browsing, filtering, currency switching, the bag (kept in `localStorage`) and
+  every route work normally.
+
+The Worker deployment below is the only one that runs the shop.
 
 ### Cloudflare Workers — full application
 

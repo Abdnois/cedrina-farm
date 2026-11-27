@@ -56,9 +56,12 @@ function Shell() {
   )
 }
 
+// '/cedrina-farm/' on GitHub Pages, '' (no basename) at the site root.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <MotionConfig reducedMotion="user">
         <StoreProvider>
           <Shell />

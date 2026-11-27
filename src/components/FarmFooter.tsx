@@ -16,7 +16,9 @@ import './FarmFooter.css'
    The atlas is the original exported 3 x 2 transparent flower sheet.
    -------------------------------------------------------------------------- */
 
-const ATLAS_SRC = '/assets/footer/flowers-atlas.png'
+// BASE_URL ends with a slash, so this is '/assets/…' at the root and
+// '/cedrina-farm/assets/…' on the GitHub Pages build.
+const ATLAS_SRC = `${import.meta.env.BASE_URL}assets/footer/flowers-atlas.png`
 
 function hash(n: number) {
   const t = Math.sin(n * 127.1 + 311.7) * 43758.5453
