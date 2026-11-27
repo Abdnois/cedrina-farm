@@ -132,8 +132,9 @@ GitHub Pages is switched on for this repository in legacy mode
 (`build_type: "legacy"`), publishing the root of `main`
 (`source: { branch: "main", path: "/" }`) on every push. The site is live at
 <https://abdnois.github.io/cedrina-farm/>, and the `github-pages` environment
-holds three successful deployments: `cef11b1` from the previous project, then
-`df671e7` and `d4046fd` from this one. No GitHub Actions workflow is involved —
+records a successful deployment for every push to `main`, among them `cef11b1`
+from the previous project and `df671e7`, `d4046fd` and `bc678f1` from this one.
+No GitHub Actions workflow is involved —
 `.github/` does not exist; legacy mode copies the committed files and publishes
 them unchanged.
 
