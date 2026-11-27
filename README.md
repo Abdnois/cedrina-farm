@@ -4,6 +4,15 @@ The storefront for Cedrina Farm, a small Mediterranean family farm on a
 hillside above the sea: stone-ground pestos, small-batch preserves and citrus
 picked to order, grown on the same terraces since 1961.
 
+> **Cedrina Farm is a fictional concept brand.** It was invented as a
+> portfolio showcase of front-end design and interaction work, not as a
+> business. The hillside, the three generations since 1961, the brand
+> identity, the products, their descriptions and prices, and every photograph
+> are illustrative content made for the demo. There is no operating farm, no
+> warehouse and no shop behind this repository. Checkout is a demonstration
+> as well: it validates the form and returns a reference number, but no
+> payment is taken, no order is stored and nothing ships.
+
 The home page opens on a carousel of jars drifting over a maroon arch, with a
 ring of curved serif type behind them and a palette of its own for every jar.
 Below it: the farm's statement, bestsellers, the three shop shelves, the farm
@@ -60,7 +69,8 @@ configured in this demo, so the checkout shows a notice when Bangladesh is
 selected: the displayed rates and delivery estimates are illustrative and do
 not confirm delivery availability.
 
-No payment is taken; the order is recorded and a reference is returned.
+Checkout is a demonstration: no payment is taken, no order reaches anyone, and
+the confirmation reference is kept only in this browser's `localStorage`.
 
 ## Run it
 
@@ -108,13 +118,94 @@ heads.
 See the [style guide](/styleguide) (linked from the footer) for every token and
 component.
 
-## Deploy
+## Deployment
 
-`npm run build` writes the assets to `dist/client` and the Worker to
-`dist/cedrina_farm/index.js`. `scripts/postbuild.mjs` strips hidden files and
-source maps from the output, and `deploy.json` names the Worker module, its
-compatibility date and the assets directory, so the build can be uploaded as
-is.
+The project has two deployment shapes: the static front end, which can be
+published anywhere, and the Cloudflare Worker, which serves that same front end
+together with the JSON API. They are separate: the Worker deployment is the
+only one where the shop actually works.
 
-The Worker is named `cedrina-farm` in `wrangler.jsonc`, which is what
-`wrangler deploy` uses.
+### GitHub Pages — static showcase
+
+**Not configured yet.** This repository has no `.github/` directory, no GitHub
+Actions workflow and no published Pages site, so GitHub builds and deploys
+nothing today. The notes below record exactly what a Pages deployment of this
+code base needs, so one can be added without guesswork.
+
+- **Build.** `npm run build`, which runs `vite build` and then
+  `node scripts/postbuild.mjs`.
+- **Publish directory.** `dist/client`: `index.html` plus `assets/*.js` and
+  `assets/*.css`. The Worker bundle in `dist/cedrina_farm/` is not part of a
+  Pages deployment and must not be published.
+- **Base path.** A project Pages site is served from
+  `https://abdnois.github.io/cedrina-farm/`, so a Pages build needs
+  `base: '/cedrina-farm/'` in `vite.config.ts`. The config sets no `base`
+  today, so the current build targets the site root.
+- **What that base path would break.** `IMAGE_BASE` in `src/content.ts` is the
+  root-absolute `/images`, and the `BrowserRouter` in `src/App.tsx` sets no
+  `basename`. Both would have to follow `import.meta.env.BASE_URL` before a
+  subpath deployment showed its images and produced working links.
+- **Deep links.** The app is a single-page application (`/shop/:slug`, `/farm`,
+  `/bag`, …). Pages serves static files only, so direct requests for those
+  paths need a `404.html` copy of `index.html` to fall back on.
+- **API.** Pages serves static assets and nothing else. `GET /api/stock`,
+  `POST /api/promo`, `POST /api/order` and `POST /api/subscribe` do not exist
+  there, so stock badges, promo codes, the newsletter form and checkout all
+  fail on a Pages build. The pages render; the shop does not work. A Pages site
+  is a visual showcase of the design, not an operating storefront.
+
+### Cloudflare Workers — full application
+
+This is the deployment that runs the whole storefront: the built front end and
+the JSON API in one Worker.
+
+Configuration, from `wrangler.jsonc`:
+
+- `name: "cedrina-farm"`, `main: "src/worker/index.ts"`,
+  `compatibility_date: "2026-09-29"`.
+- `assets.binding: "ASSETS"` with `not_found_handling:
+  "single-page-application"` and `run_worker_first: true`, so every request
+  reaches the Worker and `app.all('*')` hands anything that is not an API route
+  to the asset binding.
+- `observability.enabled: true`.
+
+Build and deploy:
+
+```sh
+npm run build          # dist/client + dist/cedrina_farm/index.js
+npx wrangler deploy    # uploads the built Worker with dist/client as its assets
+```
+
+`@cloudflare/vite-plugin` writes `dist/cedrina_farm/wrangler.json` beside the
+bundle and Wrangler picks it up as a redirected configuration, so the deploy
+uses the built entrypoint and `dist/client` rather than the TypeScript source.
+`scripts/postbuild.mjs` strips hidden files, source maps and their now-dangling
+`sourceMappingURL` comments from `dist/`; Wrangler rejects a bundle whose map
+is missing.
+
+`deploy.json` describes the same artefact for uploaders that take a manifest
+instead of Wrangler: entrypoint `index.js`, module
+`./dist/cedrina_farm/index.js`, assets `./dist/client`, `spa: true`,
+compatibility date `2026-09-29`.
+
+Locally, `npm run dev` runs Vite and the Worker together in workerd on port
+5368; `npm run preview` serves the built client on its own.
+
+API routes, from `src/worker/index.ts`:
+
+| Route | Behaviour |
+| --- | --- |
+| `GET /api/health` | `{ "ok": true }` |
+| `GET /api/stock` | Seeded stock per product: 40 for every product except `sanguinelle` 4, `gelsi-neri` 5 and `caponata` 0 |
+| `POST /api/promo` | Checks the code against `PROMOS` in `src/lib/pricing.ts` |
+| `POST /api/order` | Validates the contact and address fields, checks stock, recomputes the total with `src/lib/pricing.ts` and returns a `CF-XXXXX` reference |
+| `POST /api/subscribe` | Validates the email address and returns `{ "ok": true }` |
+| any other `/api/*` | `404 { "error": "Not found" }` |
+
+**Nothing is integrated behind those routes.** `/api/order` takes no payment:
+there is no payment provider, no charge and no stored order, only validation
+and a reference the browser keeps in `localStorage`. `/api/subscribe` accepts
+an address and sends it nowhere; there is no email tool behind it. Stock is a
+constant in the Worker, not a database, and nothing is persisted server-side.
+Real payment processing and real email subscription would have to be added
+before this could take an order.

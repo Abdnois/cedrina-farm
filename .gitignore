@@ -9,6 +9,4 @@ dist
 !.env.example
 .DS_Store
 *.log
-.freebuff/
-.cloud-attachments/
 /*.png
