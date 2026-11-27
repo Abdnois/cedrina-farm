@@ -3,9 +3,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
-import { bag as bagCopy, brand, currencies, footer, img, nav } from '../content'
+import { bag as bagCopy, brand, currencies, demo, footer, img, nav } from '../content'
 import { post } from '../lib/api'
 import { cx } from '../lib/cx'
+import { staticDemo } from '../lib/runtime'
 import { useFocusTrap } from '../lib/focus'
 import { useStore } from '../lib/store'
 import { Logo } from './Brand'
@@ -243,6 +244,34 @@ export function Toaster() {
 }
 
 export function Newsletter() {
+  return staticDemo ? <NewsletterOff /> : <NewsletterForm />
+}
+
+/** The static build has no /api/subscribe: the field stays visible, disabled,
+ *  so the design reads the same but no address is typed or collected. */
+function NewsletterOff() {
+  return (
+    <div className="w-full max-w-md">
+      <div className="flex h-14 items-center rounded-control border-[1.5px] border-on-dark/25 bg-maroon-deep/20 p-1.5 pl-5">
+        <input
+          id="nl-email"
+          disabled
+          placeholder={footer.newsletterPlaceholder}
+          aria-describedby="nl-off"
+          className="h-full min-w-0 flex-1 cursor-not-allowed bg-transparent text-[15px] text-on-dark-muted placeholder:text-on-dark-muted/70"
+        />
+        <Button variant="cream" disabled>
+          {footer.newsletterCta}
+        </Button>
+      </div>
+      <p id="nl-off" className="mt-2 pl-5 text-[13px] text-on-dark-muted">
+        {demo.newsletter}
+      </p>
+    </div>
+  )
+}
+
+function NewsletterForm() {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<{ s: 'idle' | 'loading' | 'done' } | { s: 'error'; msg: string }>({ s: 'idle' })
   const submit = async (e: FormEvent) => {

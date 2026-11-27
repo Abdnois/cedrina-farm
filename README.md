@@ -164,19 +164,43 @@ any path it does not have. `/cedrina-farm/shop/smeraldo` therefore loads the app
 and the router renders the product. The response keeps its 404 status, so a
 missing asset still fails rather than returning the page.
 
-**What does not work on Pages.** Pages serves static files and nothing else, so
-`GET /api/health`, `GET /api/stock`, `POST /api/promo`, `POST /api/order` and
-`POST /api/subscribe` do not exist there. The storefront degrades honestly
-rather than faking a result:
+### Static demo mode
 
-- Stock: the product page says "Availability is confirmed when you place an
-  order." and the larder says stock could not be checked, instead of claiming
-  items are in stock.
-- Checkout, promo codes and the newsletter: `/api/*` answers with HTML instead
-  of JSON, which `src/lib/api.ts` reports as "The shop's server is not reachable
-  here…". No order is placed, no discount applied and no address subscribed.
-- Browsing, filtering, currency switching, the bag (kept in `localStorage`) and
-  every route work normally.
+`src/lib/runtime.ts` exports one flag, `staticDemo`, which is
+`import.meta.env.MODE === 'pages'`. The Pages build sets that mode; the Worker
+build (`npm run build`, `npm run dev`) does not. Every backend-shaped piece of
+UI branches on that one flag, so the same components serve both deployments and
+nothing is guessed at runtime.
+
+On Pages there is no server, so:
+
+- **Stock is unknown.** `useStock()` returns `{ status: 'unavailable' }` and
+  never calls `/api/stock`. The larder and the product page both say "Stock
+  availability is currently unavailable."; no "in stock", "sold out" or "only
+  N left" claim is made. Adding to the bag still works, because the bag is
+  local.
+- **Promo codes are disabled.** The field and its Apply button are disabled with
+  "Promo codes cannot be validated in this static demo." No discount is ever
+  applied from an unverified code.
+- **The newsletter is disabled.** Both newsletter forms render a disabled field
+  and explain that subscriptions are unavailable; no address is collected or
+  stored.
+- **Checkout is a demonstration.** The layout is unchanged, but the button reads
+  "Demo checkout — unavailable" and is disabled, the summary reads "Estimated
+  subtotal" and "Estimated total", delivery prices carry "(est.)", and a line
+  above the summary says charges and totals are illustrative, not confirmed.
+  Name, email and address are disabled so no personal details are collected;
+  the country selector stays active so the delivery warning can be reached, and
+  the Bangladesh notice now sits above the delivery choices. No order is
+  created, no reference is invented, and no checkout data reaches
+  `localStorage` — only the cart, currency and delivery choice persist.
+- Browsing, filtering, sorting, product details and the bag all work.
+
+On the Worker build the flag is false: the app calls `/api/stock`,
+`/api/promo`, `/api/order` and `/api/subscribe` and renders whatever they
+answer. A failed call is reported as a failure by `src/lib/api.ts`, never as a
+success, and those routes still have no payment provider, email tool or database
+behind them.
 
 The Worker deployment below is the only one that runs the shop.
 

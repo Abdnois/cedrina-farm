@@ -91,8 +91,8 @@ function ProductView({ slug }: { slug: string }) {
                 <Skeleton className="h-4 w-44 !rounded-full" />
                 <span className="sr-only">{copy.checking}</span>
               </>
-            ) : stock.status === 'error' ? (
-              <span className="text-muted">{copy.stockUnknown}</span>
+            ) : stock.status === 'unavailable' || stock.status === 'error' ? (
+              <span className="text-muted">{copy.stockUnavailable}</span>
             ) : soldOut ? (
               <span className="text-danger">{copy.soldOut}. The next batch is in the pan.</span>
             ) : n !== null && n < 6 ? (

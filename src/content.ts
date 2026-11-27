@@ -403,7 +403,8 @@ export const shop = {
     { id: 'name', label: 'Name' },
   ],
   empty: { title: 'Nothing on this shelf', body: 'Try another word or clear the filters.', cta: 'Clear filters' },
-  stockError: 'We could not check stock just now. Everything is shown as available.',
+  stockError: 'We could not check stock just now.',
+  stockUnavailable: 'Stock availability is currently unavailable.',
 }
 
 export const productPage = {
@@ -414,8 +415,8 @@ export const productPage = {
   inStock: 'In stock, ships in 2 days',
   checking: 'Checking stock…',
   sizes: 'Size',
-  /** Shown when /api/stock has no server to answer it (the Pages build). */
-  stockUnknown: 'Availability is confirmed when you place an order.',
+  /** Shown when stock cannot be verified (no server, or the check failed). */
+  stockUnavailable: 'Stock availability is currently unavailable.',
   quantity: 'Quantity',
   ingredients: 'Ingredients',
   pairings: 'Good with',
@@ -428,6 +429,8 @@ export const bag = {
   empty: { title: 'Your bag is empty', body: 'The larder is full, though.', cta: 'Visit the larder' },
   summary: 'Order summary',
   subtotal: 'Subtotal',
+  estimatedSubtotal: 'Estimated subtotal',
+  estimatedTotal: 'Estimated total',
   shipping: 'Delivery',
   discount: 'Discount',
   total: 'Total',
@@ -488,4 +491,18 @@ export const notFound = {
 export const api = {
   unavailable:
     'The shop’s server is not reachable here. This static GitHub Pages build can browse the larder, but orders, promo codes and the newsletter need the Cloudflare Worker deployment.',
+}
+
+/** The static GitHub Pages demonstration, where no server exists at all. These
+ *  strings disable an action and explain why; none of them reports success. */
+export const demo = {
+  stock: 'Stock availability is currently unavailable.',
+  promo: 'Promo codes cannot be validated in this static demo.',
+  newsletter: 'Newsletter subscriptions are unavailable in this demo. No address is collected.',
+  checkout: {
+    label: 'Demo checkout — unavailable',
+    body: 'This is a static demonstration. No order will be placed, no payment will be taken, no delivery will be arranged, and nothing you type is sent to a shop.',
+    estimate: 'Delivery charges and totals are illustrative estimates, not confirmed prices.',
+    detailsLocked: 'Name, address and email are disabled in this demo, so no personal details are collected. The country selector stays active to show the delivery warning.',
+  },
 }

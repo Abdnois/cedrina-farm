@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { brand, footer } from '../content'
+import { brand, demo, footer } from '../content'
 import { post } from '../lib/api'
+import { staticDemo } from '../lib/runtime'
 
 import './FarmFooter.css'
 
@@ -672,6 +673,31 @@ function FlowerMeadow() {
 }
 
 function FooterNewsletter() {
+  return staticDemo ? <FooterNewsletterOff /> : <FooterNewsletterForm />
+}
+
+/** No /api/subscribe in the static build: the field is shown disabled so the
+ *  meadow keeps its shape, and no address is collected. */
+function FooterNewsletterOff() {
+  return (
+    <div className="ff__news">
+      <label htmlFor="ff-newsletter-email" className="ff__sr">
+        {footer.newsletterPlaceholder}
+      </label>
+      <div className="ff__newsrow">
+        <input id="ff-newsletter-email" disabled placeholder={footer.newsletterPlaceholder} aria-describedby="ff-newsletter-off" className="ff__newsinput" />
+        <button type="button" className="ff__newsbutton" disabled>
+          {footer.newsletterCta}
+        </button>
+      </div>
+      <p id="ff-newsletter-off" className="ff__newsoff">
+        {demo.newsletter}
+      </p>
+    </div>
+  )
+}
+
+function FooterNewsletterForm() {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<{ s: 'idle' | 'loading' | 'done' } | { s: 'error'; msg: string }>({ s: 'idle' })
 

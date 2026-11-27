@@ -83,9 +83,9 @@ export function Shop() {
         {list.length} {list.length === 1 ? 'product' : 'products'}
         {stock.status === 'loading' && <span className="ml-2">· checking stock…</span>}
       </p>
-      {stock.status === 'error' && (
+      {(stock.status === 'unavailable' || stock.status === 'error') && (
         <div className="mt-4">
-          <Notice tone="error">{shop.stockError}</Notice>
+          <Notice tone={stock.status === 'error' ? 'error' : 'info'}>{stock.status === 'unavailable' ? shop.stockUnavailable : shop.stockError}</Notice>
         </div>
       )}
 
