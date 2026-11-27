@@ -11,8 +11,9 @@ picked to order, grown on the same terraces since 1961.
 > are illustrative content made for the demo. There is no operating farm, no
 > warehouse and no shop behind this repository. Checkout is a demonstration
 > as well: it validates the form and returns a reference number, but no
-> payment is taken, no order reaches a real shop and nothing ships. The static
-> GitHub Pages build keeps the demo order in your own browser.
+> payment is taken, no order reaches a real shop and nothing ships. The order
+> reference is returned by the Worker but not stored, so the confirmation is
+> kept in your own browser.
 
 The home page opens on a carousel of jars drifting over a maroon arch, with a
 ring of curved serif type behind them and a palette of its own for every jar.
@@ -26,7 +27,7 @@ blooms sway in the wind and lean away from the pointer.
 - `/shop`: catalogue with shelf filters, search and sort (all in the URL), live stock badges
 - `/shop/:slug`: product page with sizes, quantity, stock check, ingredients, pairings and related jars
 - `/farm`: farm story with timeline, stats, harvest calendar and visits
-- `/bag`: cart and checkout summary (delivery choice, promo code, delivery details, order placed through the Worker or, on Pages, the local adapter)
+- `/bag`: cart and checkout summary (delivery choice, promo code, delivery details, order placed through the Worker API)
 - `/order/:reference`: order confirmation, kept on this device
 - `/styleguide`: tokens and every component in every state
 - anything else: 404
@@ -78,7 +79,7 @@ the confirmation reference is kept only in this browser's `localStorage`.
 ```sh
 npm install
 npm run dev        # Vite + the Worker in workerd, http://127.0.0.1:5368
-npm run build      # dist/client (assets) + dist/cedrina_farm/index.js (Worker)
+npm run build      # dist/client (assets) + dist/cedrina_farm_api/index.js (Worker)
 npm run typecheck  # tsc --noEmit
 npm run preview    # serve the built client
 ```
@@ -122,10 +123,12 @@ component.
 
 ## Deployment
 
-The project has two deployment shapes: the static front end, which can be
-published anywhere, and the Cloudflare Worker, which serves that same front end
-together with the JSON API. They are separate: the Worker deployment is the
-only one where the shop actually works.
+The project has two deployment shapes: the Cloudflare Worker, which serves the
+front end together with the JSON API, and the static front end on GitHub Pages,
+which calls that same Worker across origins. The Worker is deployed to
+<https://cedrina-farm-api.abdnois.workers.dev>; Pages is published to
+<https://abdnois.github.io/cedrina-farm/> and reads the Worker origin from the
+repository variable `VITE_API_BASE`.
 
 ### GitHub Pages — static showcase
 
@@ -140,14 +143,20 @@ The workflow runs on every push to `main` and on manual dispatch, with only
 
 1. `actions/checkout@v7` and `actions/setup-node@v7` (Node 24, npm cache).
 2. `npm ci` from the committed `package-lock.json`.
-3. `npm run build:pages` — `vite build --mode pages` followed by
-   `node scripts/postbuild.mjs pages`.
-4. `actions/configure-pages@v6`, then `actions/upload-pages-artifact@v5` with
+3. **Check the API URL** — fails the run when the repository variable
+   `VITE_API_BASE` is empty, so a Pages deployment can never be published
+   without a Worker to talk to. The value is the deployed Worker origin, with
+   no trailing slash: `https://cedrina-farm-api.abdnois.workers.dev`. It is a
+   repository variable, not a secret: it is baked into the public bundle.
+4. `npm run build:pages` — `vite build --mode pages` followed by
+   `node scripts/postbuild.mjs pages`, with `VITE_API_BASE` in the environment.
+5. `actions/configure-pages@v6`, then `actions/upload-pages-artifact@v5` with
    `path: dist/client`.
-5. `actions/deploy-pages@v5` in the `github-pages` environment.
+6. `actions/deploy-pages@v5` in the `github-pages` environment.
 
-The Worker bundle is built by that command but is not part of the upload, so
-the published site has no API.
+The Worker bundle is built by that command but is not part of the upload. The
+published site reaches the API over CORS instead; no Cloudflare credential is
+involved, and none is stored in the repository.
 
 `--mode pages` is what sets `base: '/cedrina-farm/'` in `vite.config.ts`; plain
 `npm run build` keeps `/` for the Worker. Everything that builds a URL follows
@@ -165,53 +174,51 @@ any path it does not have. `/cedrina-farm/shop/smeraldo` therefore loads the app
 and the router renders the product. The response keeps its 404 status, so a
 missing asset still fails rather than returning the page.
 
-### Static demo mode
+### The API client and the build-time API origin
 
-`src/lib/runtime.ts` exports one flag, `staticDemo`, which is
-`import.meta.env.MODE === 'pages'`. The Pages build sets that mode; the Worker
-build (`npm run build`, `npm run dev`) does not. The storefront behaves the same
-on both; only the layer behind it changes.
+`src/lib/runtime.ts` reads the origin once, from the build environment:
 
-`src/lib/backend.ts` is that layer. It exposes `applyPromo`, `placeOrder` and
-`subscribe` — the three calls the UI makes — and each one either posts to the
-Worker or, in the static build, answers locally from the same rules the Worker
-uses (`PROMOS`, `resolve`, `totals` and `SEED_STOCK` in `src/lib/pricing.ts`).
-The pages never talk to `fetch` directly, so the Worker implementation stays
-intact and nothing can answer twice.
+- `apiBase` is `VITE_API_BASE` without a trailing slash. The Pages workflow
+  sets it to the deployed Worker; it is empty for the Worker deployment, which
+  serves the API itself, and for `npm run dev`.
+- `staticDemo` is `import.meta.env.MODE === 'pages'` — the Pages build, which
+  keeps the demo wording on the confirmation page.
+- `localDemo` is `staticDemo && !apiBase`: only a static build that was given
+  no Worker origin answers API calls itself. The workflow refuses to publish
+  such a build, so this is a local fallback, not a deployment mode.
 
-On Pages:
+`src/lib/api.ts` prepends `apiBase` to every API path, and falls back to
+`import.meta.env.BASE_URL` when it is empty. That keeps one client for both
+shapes: `/api/…` on the Worker, `/cedrina-farm/api/…` for a Pages build without
+the variable, and `https://cedrina-farm-api.abdnois.workers.dev/api/…` for the
+published Pages site.
 
-- **Stock** comes from `SEED_STOCK`, the same table `GET /api/stock` serves: 40
-  per product, `sanguinelle` 4, `gelsi-neri` 5, `caponata` 0. The larder shows
-  "Sold out" and "Only N left" as usual, and the bag, the quantity steppers and
-  the checkout all cap a line at what is available.
-- **Promo codes** are checked against `PROMOS` (try `CEDRINA10` or
-  `BENVENUTO`); an unknown code is rejected with "That code is not valid."
-- **Checkout** validates the same fields the Worker validates and returns a
-  `CF-XXXXX` reference. The order is saved in `localStorage`
-  (`cedrina-orders`), the confirmation lives at `/order/:reference` and survives
-  a refresh, and the bag is cleared.
-- **The newsletter** validates the address and keeps it in
-  `cedrina-subscriptions`; nothing is sent anywhere.
+`src/lib/backend.ts` exposes the three calls the UI makes — `applyPromo`,
+`placeOrder`, `subscribe` — and each one posts to the Worker unless `localDemo`
+is set. The pages never call `fetch` directly, so the Worker implementation
+stays intact and nothing can answer twice.
 
-Those demo orders and subscriptions are local to the browser: no payment is
-taken, no order reaches a shop and no email is delivered. The confirmation page
-says so, and the demo build adds the same note to the checkout.
+With the Worker configured, stock comes from `GET /api/stock`, promo codes and
+orders from `POST /api/promo` and `POST /api/order`, and the newsletter from
+`POST /api/subscribe`; the pages render whatever those routes answer, and a
+failed call is reported as a failure by `src/lib/api.ts`, never as a success.
+The order itself — the reference and its lines — is kept in `localStorage`
+(`cedrina-orders`) by the browser, which is what makes `/order/:reference`
+survive a refresh; the Worker stores nothing.
 
-On the Worker build the flag is false and the same three calls go to
-`/api/promo`, `/api/order` and `/api/subscribe`; the pages render whatever those
-routes answer. A failed call is reported as a failure by `src/lib/api.ts`, never
-as a success, and those routes still have no payment provider, email tool or
-database behind them.
+The `localDemo` fallback, used only by a static build with no API origin, still
+answers from the same rules the Worker uses (`PROMOS`, `resolve`, `totals`,
+`SEED_STOCK` in `src/lib/pricing.ts`) and keeps `cedrina-orders` and
+`cedrina-subscriptions` locally.
 
 ### Cloudflare Workers — full application
 
-This is the deployment that runs the whole storefront: the built front end and
-the JSON API in one Worker.
+Deployed at <https://cedrina-farm-api.abdnois.workers.dev>. It runs the whole
+storefront — the built front end and the JSON API — in one Worker.
 
 Configuration, from `wrangler.jsonc`:
 
-- `name: "cedrina-farm"`, `main: "src/worker/index.ts"`,
+- `name: "cedrina-farm-api"`, `main: "src/worker/index.ts"`,
   `compatibility_date: "2026-09-29"`.
 - `assets.binding: "ASSETS"` with `not_found_handling:
   "single-page-application"` and `run_worker_first: true`, so every request
@@ -222,11 +229,11 @@ Configuration, from `wrangler.jsonc`:
 Build and deploy:
 
 ```sh
-npm run build          # dist/client + dist/cedrina_farm/index.js
+npm run build          # dist/client + dist/cedrina_farm_api/index.js
 npx wrangler deploy    # uploads the built Worker with dist/client as its assets
 ```
 
-`@cloudflare/vite-plugin` writes `dist/cedrina_farm/wrangler.json` beside the
+`@cloudflare/vite-plugin` writes `dist/cedrina_farm_api/wrangler.json` beside the
 bundle and Wrangler picks it up as a redirected configuration, so the deploy
 uses the built entrypoint and `dist/client` rather than the TypeScript source.
 `scripts/postbuild.mjs` strips hidden files, source maps and their now-dangling
@@ -235,7 +242,7 @@ is missing.
 
 `deploy.json` describes the same artefact for uploaders that take a manifest
 instead of Wrangler: entrypoint `index.js`, module
-`./dist/cedrina_farm/index.js`, assets `./dist/client`, `spa: true`,
+`./dist/cedrina_farm_api/index.js`, assets `./dist/client`, `spa: true`,
 compatibility date `2026-09-29`.
 
 Locally, `npm run dev` runs Vite and the Worker together in workerd on port
@@ -252,7 +259,17 @@ API routes, from `src/worker/index.ts`:
 | `POST /api/subscribe` | Validates the email address and returns `{ "ok": true }` |
 | any other `/api/*` | `404 { "error": "Not found" }` |
 
-**Nothing is integrated behind those routes.** `/api/order` takes no payment:
+Every `/api/*` route accepts browser calls from two origins —
+`https://abdnois.github.io` and `http://localhost:5306` — and from the Worker's
+own pages, whose same-origin POSTs still carry an `Origin` header. The rest of
+the web is refused with `403 { "error": "Origin not allowed." }`. A middleware
+in front of the routes answers preflights (`OPTIONS`, `204`) and sets
+`Access-Control-Allow-Origin` (echoed), `Vary: Origin`,
+`Access-Control-Allow-Methods: GET, POST, OPTIONS`,
+`Access-Control-Allow-Headers: Content-Type` and a 600 s max-age. Only `/api/*`
+is affected; the assets and the SPA routes keep serving normally.
+
+**Nothing is stored behind those routes.** `/api/order` takes no payment:
 there is no payment provider, no charge and no stored order, only validation
 and a reference the browser keeps in `localStorage`. `/api/subscribe` accepts
 an address and sends it nowhere; there is no email tool behind it. Stock is a

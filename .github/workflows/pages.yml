@@ -1,9 +1,9 @@
 name: Deploy to GitHub Pages
 
 # Builds the front end and publishes dist/client to
-# https://abdnois.github.io/cedrina-farm/. The Cloudflare Worker is not part of
-# this deployment: it is built by the same command but only the client output is
-# uploaded, so /api/* does not exist on the published site.
+# https://abdnois.github.io/cedrina-farm/. The API is not part of this
+# deployment: the published site calls the Cloudflare Worker named by the
+# repository variable VITE_API_BASE, and the build fails if it is not set.
 
 on:
   push:
@@ -33,7 +33,18 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check the API URL
+        env:
+          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+        run: |
+          if [ -z "${VITE_API_BASE}" ]; then
+            echo "::error::Repository variable VITE_API_BASE is not set. Set it to the deployed Cloudflare Worker origin (for example https://cedrina-farm-api.<subdomain>.workers.dev) before publishing."
+            exit 1
+          fi
+          echo "API base: ${VITE_API_BASE}"
       - name: Build the static front end
+        env:
+          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
         run: npm run build:pages
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

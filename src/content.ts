@@ -489,11 +489,11 @@ export const api = {
   unavailable: 'The shop’s server is not reachable. Check your connection and try again.',
 }
 
-/** Copy for the static GitHub Pages build, where `src/lib/backend.ts` answers
- *  the API calls locally instead of a server. It says plainly that orders and
- *  subscriptions are kept in this browser only. */
+/** Copy for the static GitHub Pages build, where the API is the Worker rather
+ *  than the site's own origin. It says plainly that nothing is stored server
+ *  side, nothing is charged and no email is sent. */
 export const demo = {
-  newsletterDone: 'Thank you. This demo keeps your address in this browser only — no email is sent.',
+  newsletterDone: 'Thank you. No email is sent and the address is not stored on a server.',
   orderNote:
-    'This is a demonstration order. It is saved in this browser only: no payment was taken, no order reaches a shop and nothing will ship.',
+    'This is a demonstration order. It is kept in this browser only: no payment was taken, no order reaches a shop and nothing will ship.',
 }

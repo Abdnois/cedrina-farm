@@ -1,18 +1,22 @@
 import { api as copy } from '../content'
+import { apiBase } from './runtime'
 
 export type ApiResult<T = Record<string, unknown>> = { ok: true; data: T } | { ok: false; error: string; fields?: Record<string, string> }
 
-/** The API sits at the site's base path: '/api/…' on the Worker, and
- *  '/cedrina-farm/api/…' on the Pages build, where nothing answers it. Keeping
- *  it base-relative stops a subpath deployment from calling the domain root. */
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+/** Where the API lives.
+ *
+ *  With `VITE_API_BASE` set (the GitHub Pages build), every call goes to that
+ *  Worker origin. Without it, calls stay relative to the site's own base path:
+ *  '/api/…' when the Worker serves this front end, '/cedrina-farm/api/…' for a
+ *  Pages build built without the variable. */
+const BASE = apiBase || import.meta.env.BASE_URL.replace(/\/$/, '')
 export const apiUrl = (path: string) => `${BASE}${path}`
 
 /** POST JSON to a Worker route and normalise the answer.
  *
- *  A static host has no server behind /api/*: GitHub Pages answers with the
- *  SPA's HTML and a 404. The content-type check is what turns that into an
- *  honest "not available here" message rather than a fake success. */
+ *  A host with no server behind /api/* answers with HTML, not JSON. The
+ *  content-type check turns that into an honest "unreachable" message rather
+ *  than a fake success. */
 export async function post<T = Record<string, unknown>>(path: string, body: unknown): Promise<ApiResult<T>> {
   try {
     const res = await fetch(apiUrl(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
