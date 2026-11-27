@@ -10,6 +10,32 @@ type Env = { ASSETS: Fetcher }
 
 const app = new Hono<{ Bindings: Env }>()
 
+// Browsers on these origins may call the API: the GitHub Pages storefront and
+// a local dev server. The Worker's own pages are always allowed, because a
+// same-origin POST still carries an Origin header. Anything else is refused.
+const ALLOWED_ORIGINS = ['https://abdnois.github.io', 'http://localhost:5306']
+
+app.use('/api/*', async (c, next) => {
+  const origin = c.req.header('origin')
+  if (!origin) {
+    if (c.req.method === 'OPTIONS') return c.body(null, 204)
+    await next()
+    return
+  }
+
+  const self = new URL(c.req.url).origin
+  const allowed = origin === self || ALLOWED_ORIGINS.includes(origin.toLowerCase())
+  if (!allowed) return c.json({ error: 'Origin not allowed.' }, 403)
+
+  c.header('Access-Control-Allow-Origin', origin)
+  c.header('Vary', 'Origin')
+  c.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  c.header('Access-Control-Allow-Headers', 'Content-Type')
+  c.header('Access-Control-Max-Age', '600')
+  if (c.req.method === 'OPTIONS') return c.body(null, 204)
+  await next()
+})
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 type Body = Record<string, unknown>
 const read = async (req: Request): Promise<Body> => {

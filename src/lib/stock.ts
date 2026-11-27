@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 
 import { apiUrl } from './api'
 import { SEED_STOCK } from './pricing'
-import { staticDemo } from './runtime'
+import { localDemo } from './runtime'
 
-// Stock from the Worker (GET /api/stock), or from the seed levels the Pages
-// build shares with it. Loading, error and ready are the states the pages
-// render; nothing is guessed in place of a failed check.
+// Stock from the Worker (GET /api/stock), or from the seed levels a build with
+// no Worker origin configured shares with it. Loading, error and ready are the
+// states the pages render; nothing is guessed in place of a failed check.
 export type StockState =
   | { status: 'loading' }
   | { status: 'error' }
@@ -29,9 +29,9 @@ function load() {
 }
 
 export function useStock(): StockState {
-  const [state, setState] = useState<StockState>(staticDemo ? { status: 'ready', stock: SEED_STOCK } : { status: 'loading' })
+  const [state, setState] = useState<StockState>(localDemo ? { status: 'ready', stock: SEED_STOCK } : { status: 'loading' })
   useEffect(() => {
-    if (staticDemo) return
+    if (localDemo) return
     let live = true
     load().then(
       (stock) => live && setState({ status: 'ready', stock }),

@@ -1,7 +1,7 @@
 import { bag } from '../content'
 import { PROMOS, resolve, SEED_STOCK, totals, type Line } from './pricing'
 import { post } from './api'
-import { staticDemo } from './runtime'
+import { localDemo } from './runtime'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -23,7 +23,7 @@ export type CheckoutContact = {
 export async function applyPromo(codeRaw: string): Promise<ApiResult<{ code: string; percent: number; label: string }>> {
   const code = codeRaw.trim().toUpperCase()
   if (!code) return { ok: false, error: 'Enter a code.' }
-  if (staticDemo) {
+  if (localDemo) {
     const promo = PROMOS[code]
     if (!promo) return { ok: false, error: 'That code is not valid.' }
     return { ok: true, data: { code, ...promo } }
@@ -35,7 +35,7 @@ export async function applyPromo(codeRaw: string): Promise<ApiResult<{ code: str
 export async function subscribe(emailRaw: string): Promise<ApiResult<{ ok: true }>> {
   const email = emailRaw.trim()
   if (!EMAIL.test(email)) return { ok: false, error: 'Enter a valid email address.' }
-  if (staticDemo) {
+  if (localDemo) {
     try {
       const key = 'cedrina-subscriptions'
       const raw = localStorage.getItem(key)
@@ -57,7 +57,7 @@ export async function placeOrder(payload: {
   promo: string | null
   contact: CheckoutContact
 }): Promise<ApiResult<{ reference: string; total: number }>> {
-  if (!staticDemo) {
+  if (!localDemo) {
     return post('/api/order', { items: payload.items, shipping: payload.shipping, promo: payload.promo, contact: payload.contact })
   }
 
