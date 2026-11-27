@@ -81,6 +81,7 @@ npm install
 npm run dev        # Vite + the Worker in workerd, http://127.0.0.1:5368
 npm run build      # dist/client (assets) + dist/cedrina_farm_api/index.js (Worker)
 npm run typecheck  # tsc --noEmit
+npm test           # vitest: the shared order rules
 npm run preview    # serve the built client
 ```
 
@@ -198,6 +199,17 @@ published Pages site.
 is set. The pages never call `fetch` directly, so the Worker implementation
 stays intact and nothing can answer twice.
 
+The rules behind those calls are not written twice. `src/lib/orders.ts` holds
+`reviewOrder`, `validateContact`, `parseLines`, `stockShortfall`,
+`validatePromo` and `newReference`, on top of `src/lib/pricing.ts`; the Worker
+imports them for every submitted order and the adapter imports the same
+functions. `src/lib/backend.ts` adds only the browser side of the local
+fallback — the `localStorage` order history and subscription list — and the
+Worker adds only request parsing and status codes. `npm test` runs
+`src/lib/orders.test.ts`, which covers valid orders, invalid emails, unknown
+products, out-of-stock quantities, invalid promo codes and the delivery
+calculation.
+
 With the Worker configured, stock comes from `GET /api/stock`, promo codes and
 orders from `POST /api/promo` and `POST /api/order`, and the newsletter from
 `POST /api/subscribe`; the pages render whatever those routes answer, and a
@@ -206,10 +218,10 @@ The order itself — the reference and its lines — is kept in `localStorage`
 (`cedrina-orders`) by the browser, which is what makes `/order/:reference`
 survive a refresh; the Worker stores nothing.
 
-The `localDemo` fallback, used only by a static build with no API origin, still
-answers from the same rules the Worker uses (`PROMOS`, `resolve`, `totals`,
-`SEED_STOCK` in `src/lib/pricing.ts`) and keeps `cedrina-orders` and
-`cedrina-subscriptions` locally.
+The `localDemo` fallback, used only by a static build with no API origin, runs
+the same `reviewOrder` and keeps `cedrina-orders` and `cedrina-subscriptions`
+locally. It is a demonstration path, not a trust boundary: the Worker reviews
+every order it receives on its own, whatever the browser sent.
 
 ### Cloudflare Workers — full application
 
@@ -255,7 +267,7 @@ API routes, from `src/worker/index.ts`:
 | `GET /api/health` | `{ "ok": true }` |
 | `GET /api/stock` | Seeded stock per product: 40 for every product except `sanguinelle` 4, `gelsi-neri` 5 and `caponata` 0 |
 | `POST /api/promo` | Checks the code against `PROMOS` in `src/lib/pricing.ts` |
-| `POST /api/order` | Validates the contact and address fields, checks stock, recomputes the total with `src/lib/pricing.ts` and returns a `CF-XXXXX` reference |
+| `POST /api/order` | Runs `reviewOrder` from `src/lib/orders.ts` — contact fields, lines, stock, promo and totals — and returns a `CF-XXXXX` reference; `409` when a line is beyond the stock left |
 | `POST /api/subscribe` | Validates the email address and returns `{ "ok": true }` |
 | any other `/api/*` | `404 { "error": "Not found" }` |
 
