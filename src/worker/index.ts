@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
-import { bag, products } from '../content'
-import { PROMOS, resolve, totals, type Line } from '../lib/pricing'
+import { bag } from '../content'
+import { PROMOS, resolve, SEED_STOCK, totals, type Line } from '../lib/pricing'
 
 // The Worker in front of the shop. Stock, promo codes, orders and the
 // newsletter answer JSON here. Nothing is stored: wire /api/order to your
@@ -23,10 +23,7 @@ const read = async (req: Request): Promise<Body> => {
 const str = (b: Body, key: string, max = 200) => (typeof b[key] === 'string' ? (b[key] as string).trim().slice(0, max) : '')
 
 // Seed stock levels per product. 0 = sold out, below 6 = "only N left".
-const STOCK: Record<string, number> = Object.fromEntries(products.map((p) => [p.slug, 40]))
-STOCK['sanguinelle'] = 4
-STOCK['caponata'] = 0
-STOCK['gelsi-neri'] = 5
+const STOCK = SEED_STOCK
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 

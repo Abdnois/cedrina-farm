@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { JarTile } from '../components/Cards'
 import { Button, Container, Crumb, EmptyState, IconButton, Input, Notice, OptionCard, QtyStepper, Select, Textarea } from '../components/ui'
 import { bag as copy, demo, order as orderCopy } from '../content'
-import { post } from '../lib/api'
+import { applyPromo as applyPromoApi, placeOrder as placeOrderApi, type CheckoutContact } from '../lib/backend'
 import { PROMOS } from '../lib/pricing'
 import { staticDemo } from '../lib/runtime'
 import { useStore } from '../lib/store'
@@ -18,7 +18,7 @@ const blank: Contact = { name: '', email: '', address: '', city: '', postcode: '
 export function Bag() {
   useTitle('Your bag')
   const store = useStore()
-  const { summary, setQty, remove, format, shipping, setShipping, promo, setPromo, lines } = store
+  const { summary, setQty, remove, format, shipping, setShipping, promo, setPromo, lines, available } = store
   const navigate = useNavigate()
   const [contact, setContact] = useState<Contact>(blank)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -38,10 +38,8 @@ export function Bag() {
   })
 
   const applyPromo = async () => {
-    // The static demo has no /api/promo, so no code can be validated.
-    if (staticDemo) return
     setPromoState({ s: 'loading' })
-    const r = await post<{ code: string }>('/api/promo', { code })
+    const r = await applyPromoApi(code)
     if (r.ok) {
       setPromo(r.data.code)
       setCode('')
@@ -51,12 +49,10 @@ export function Bag() {
 
   const placeOrder = async (e: FormEvent) => {
     e.preventDefault()
-    // Static demo: nothing is submitted, so no reference is invented and no
-    // personal details leave the page.
-    if (staticDemo) return
+    if (sending) return
     setSending(true)
     setFormError('')
-    const r = await post<{ reference: string; total: number }>('/api/order', { items: lines, shipping, promo, contact })
+    const r = await placeOrderApi({ items: lines, shipping, promo, contact: contact as CheckoutContact })
     setSending(false)
     if (!r.ok) {
       flushSync(() => {
@@ -74,7 +70,7 @@ export function Bag() {
       email: contact.email,
       address: shipping === 'pickup' ? 'Collect at the farm' : `${contact.address}, ${contact.postcode} ${contact.city}, ${contact.country}`,
       shipping: summary.option.label,
-      total: summary.total,
+      total: r.data.total,
       currency: store.currency,
       items: summary.items.map((i) => ({ name: i.product.name, size: i.sizeInfo.label, qty: i.qty })),
     })
@@ -122,7 +118,7 @@ export function Bag() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <QtyStepper size="sm" label={`Quantity of ${i.product.name}`} value={i.qty} onChange={(n) => setQty(i.slug, i.size, n)} />
+                      <QtyStepper size="sm" label={`Quantity of ${i.product.name}`} value={i.qty} max={available(i.slug)} onChange={(n) => setQty(i.slug, i.size, n)} />
                       <p className="w-20 text-right font-semibold tabular-nums text-wine">{format(i.lineTotal)}</p>
                       <IconButton label={`Remove ${i.product.name}`} tone="cream" onClick={() => remove(i.slug, i.size)}>
                         <Trash2 className="size-4" aria-hidden />
@@ -152,12 +148,7 @@ export function Bag() {
                   checked={shipping === o.id}
                   onChange={setShipping}
                   title={o.label}
-                  detail={
-                    <>
-                      {o.id === 'standard' && summary.free ? copy.free : o.price === 0 ? copy.free : format(o.price)}
-                      {staticDemo && o.price !== 0 && <span> (est.)</span>}
-                    </>
-                  }
+                  detail={o.id === 'standard' && summary.free ? copy.free : o.price === 0 ? copy.free : format(o.price)}
                 />
               ))}
             </div>
@@ -166,21 +157,16 @@ export function Bag() {
 
           <fieldset className="flex flex-col gap-4">
             <legend className="font-serif text-[30px] text-wine">{copy.detailsTitle}</legend>
-            {staticDemo && (
-              <div className="mt-4">
-                <Notice tone="info">{demo.checkout.detailsLocked}</Notice>
-              </div>
-            )}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Input label={copy.fields.name} autoComplete="name" disabled={staticDemo} {...field('name')} />
-              <Input label={copy.fields.email} type="email" autoComplete="email" disabled={staticDemo} {...field('email')} />
+              <Input label={copy.fields.name} autoComplete="name" {...field('name')} />
+              <Input label={copy.fields.email} type="email" autoComplete="email" {...field('email')} />
             </div>
             {!pickup && (
               <>
-                <Input label={copy.fields.address} autoComplete="street-address" disabled={staticDemo} {...field('address')} />
+                <Input label={copy.fields.address} autoComplete="street-address" {...field('address')} />
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Input label={copy.fields.city} autoComplete="address-level2" disabled={staticDemo} {...field('city')} />
-                  <Input label={copy.fields.postcode} autoComplete="postal-code" disabled={staticDemo} {...field('postcode')} />
+                  <Input label={copy.fields.city} autoComplete="address-level2" {...field('city')} />
+                  <Input label={copy.fields.postcode} autoComplete="postal-code" {...field('postcode')} />
                   <Select label={copy.fields.country} autoComplete="country-name" {...field('country')}>
                     {copy.countries.map((c) => (
                       <option key={c}>{c}</option>
@@ -196,7 +182,7 @@ export function Bag() {
                 ))}
               </Select>
             )}
-            <Textarea label={copy.fields.note} maxLength={200} disabled={staticDemo} {...field('note')} />
+            <Textarea label={copy.fields.note} maxLength={200} {...field('note')} />
           </fieldset>
         </div>
 
@@ -205,12 +191,11 @@ export function Bag() {
             <h2 id="sum-h" className="font-serif text-[30px]">
               {copy.summary}
             </h2>
-            {staticDemo && <p className="mt-2 text-[13px] font-semibold text-butter-yellow">{demo.checkout.estimate}</p>}
             <p className="mt-4 text-[14px] text-on-dark-muted">{pickup ? 'Collect from the farm kitchen, Saturdays 9–12.' : left > 0 ? copy.freeNote(format(left)) : copy.freeDone}</p>
             <dl className="mt-6 flex flex-col gap-3 border-t border-on-dark/20 pt-6 text-[15px]">
               <div className="flex justify-between">
                 <dt className="text-on-dark-muted">
-                  {staticDemo ? copy.estimatedSubtotal : copy.subtotal} ({summary.count})
+                  {copy.subtotal} ({summary.count})
                 </dt>
                 <dd className="tabular-nums">{format(summary.subtotal)}</dd>
               </div>
@@ -227,15 +212,13 @@ export function Bag() {
                 <dd className="tabular-nums">{summary.shipping === 0 ? copy.free : format(summary.shipping)}</dd>
               </div>
               <div className="mt-2 flex items-baseline justify-between border-t border-on-dark/20 pt-4">
-                <dt className="font-serif text-[22px]">{staticDemo ? copy.estimatedTotal : copy.total}</dt>
+                <dt className="font-serif text-[22px]">{copy.total}</dt>
                 <dd className="font-serif text-[34px] tabular-nums">{format(summary.total)}</dd>
               </div>
             </dl>
 
             <div className="mt-6">
-              {staticDemo ? (
-                <PromoOff />
-              ) : promo ? (
+              {promo ? (
                 <div className="flex items-center justify-between rounded-control bg-maroon-deep/40 py-1 pl-4 pr-1">
                   <span className="flex items-center gap-2 text-[14px] font-semibold">
                     <Tag className="size-4 text-flame" aria-hidden /> {promo}: {PROMOS[promo]?.label}
@@ -249,55 +232,17 @@ export function Bag() {
               )}
             </div>
 
-            {staticDemo && (
-              <div className="mt-6">
-                <Notice tone="info">{demo.checkout.body}</Notice>
-              </div>
-            )}
             <div ref={errorRef} tabIndex={-1} className="mt-6 outline-none">
               {formError && <Notice tone="error">{formError}</Notice>}
             </div>
-            <Button type="submit" size="lg" variant="cream" loading={sending} disabled={staticDemo} className="mt-4 w-full">
-              {staticDemo ? (
-                demo.checkout.label
-              ) : (
-                <>
-                  <Lock className="size-4" aria-hidden /> {copy.place} · {format(summary.total)}
-                </>
-              )}
+            <Button type="submit" size="lg" variant="cream" loading={sending} className="mt-4 w-full">
+              <Lock className="size-4" aria-hidden /> {copy.place} · {format(summary.total)}
             </Button>
             <p className="mt-3 text-center text-[13px] text-on-dark-muted">{copy.demo}</p>
           </div>
         </aside>
       </form>
     </Container>
-  )
-}
-
-// The static demo cannot reach /api/promo, so the field is shown disabled and
-// explains why rather than accepting a code it could not validate.
-function PromoOff() {
-  return (
-    <div>
-      <label htmlFor="promo" className="text-[13px] font-semibold">
-        {copy.promoLabel}
-      </label>
-      <div className="mt-1.5 flex gap-2">
-        <input
-          id="promo"
-          disabled
-          placeholder={copy.promoHint}
-          aria-describedby="promo-off"
-          className="h-11 min-w-0 flex-1 cursor-not-allowed rounded-control border-[1.5px] border-on-dark/20 bg-transparent px-4 text-[15px] uppercase text-on-dark-muted placeholder:text-on-dark-muted/70"
-        />
-        <Button variant="ghost" disabled>
-          {copy.promoApply}
-        </Button>
-      </div>
-      <p id="promo-off" className="mt-2 text-[13px] text-on-dark-muted">
-        {demo.promo}
-      </p>
-    </div>
   )
 }
 
@@ -362,7 +307,7 @@ function OrderHistory() {
 
 export function OrderConfirmed() {
   const { reference } = useParams()
-  const { orders } = useStore()
+  const { orders, format } = useStore()
   const o = orders.find((x) => x.reference === reference)
   useTitle(o ? `Order ${o.reference}` : 'Order not found')
   return (
@@ -370,7 +315,10 @@ export function OrderConfirmed() {
       {o ? (
         <>
           <p className="font-serif text-[96px] italic leading-none text-flame-text md:text-[140px]">{orderCopy.title}</p>
-          <p className="mt-6 max-w-lg text-[17px] text-muted">{orderCopy.body}</p>
+          <p role="status" className="mt-4 font-serif text-[26px] text-wine md:text-[32px]">
+            {orderCopy.placed}
+          </p>
+          <p className="mt-4 max-w-lg text-[17px] text-muted">{orderCopy.body}</p>
           <div className="mt-10 w-full max-w-md rounded-card bg-paper p-6 text-left shadow-card">
             <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-flame-text">{orderCopy.reference}</p>
             <p className="mt-1 font-serif text-[30px] text-wine">{o.reference}</p>
@@ -384,10 +332,15 @@ export function OrderConfirmed() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[14px] text-muted">
+            <p className="mt-4 flex items-baseline justify-between border-t border-line pt-3 font-serif text-[22px] text-wine">
+              <span>{orderCopy.total}</span>
+              <span className="tabular-nums">{format(o.total)}</span>
+            </p>
+            <p className="mt-3 text-[14px] text-muted">
               {o.shipping} · {o.address}
             </p>
             <p className="mt-1 text-[14px] text-muted">Confirmation to {o.email}</p>
+            {staticDemo && <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">{demo.orderNote}</p>}
           </div>
         </>
       ) : (

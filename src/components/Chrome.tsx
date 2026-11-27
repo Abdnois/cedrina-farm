@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
 import { bag as bagCopy, brand, currencies, demo, footer, img, nav } from '../content'
-import { post } from '../lib/api'
+import { subscribe } from '../lib/backend'
 import { cx } from '../lib/cx'
 import { staticDemo } from '../lib/runtime'
 import { useFocusTrap } from '../lib/focus'
@@ -130,7 +130,7 @@ export function MenuOverlay() {
 }
 
 export function BagDrawer() {
-  const { bagOpen, setBagOpen, summary, setQty, remove, format } = useStore()
+  const { bagOpen, setBagOpen, summary, setQty, remove, format, available } = useStore()
   const ref = useFocusTrap<HTMLDivElement>(bagOpen, () => setBagOpen(false))
   const left = bagCopy.freeOver - (summary.subtotal - summary.discount)
   return (
@@ -191,7 +191,7 @@ export function BagDrawer() {
                           <p className="font-semibold tabular-nums text-wine">{format(i.lineTotal)}</p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <QtyStepper size="sm" label={`Quantity of ${i.product.name}`} value={i.qty} onChange={(n) => setQty(i.slug, i.size, n)} />
+                          <QtyStepper size="sm" label={`Quantity of ${i.product.name}`} value={i.qty} max={available(i.slug)} onChange={(n) => setQty(i.slug, i.size, n)} />
                           <IconButton label={`Remove ${i.product.name}`} tone="cream" onClick={() => remove(i.slug, i.size)}>
                             <Trash2 className="size-4" aria-hidden />
                           </IconButton>
@@ -244,31 +244,7 @@ export function Toaster() {
 }
 
 export function Newsletter() {
-  return staticDemo ? <NewsletterOff /> : <NewsletterForm />
-}
-
-/** The static build has no /api/subscribe: the field stays visible, disabled,
- *  so the design reads the same but no address is typed or collected. */
-function NewsletterOff() {
-  return (
-    <div className="w-full max-w-md">
-      <div className="flex h-14 items-center rounded-control border-[1.5px] border-on-dark/25 bg-maroon-deep/20 p-1.5 pl-5">
-        <input
-          id="nl-email"
-          disabled
-          placeholder={footer.newsletterPlaceholder}
-          aria-describedby="nl-off"
-          className="h-full min-w-0 flex-1 cursor-not-allowed bg-transparent text-[15px] text-on-dark-muted placeholder:text-on-dark-muted/70"
-        />
-        <Button variant="cream" disabled>
-          {footer.newsletterCta}
-        </Button>
-      </div>
-      <p id="nl-off" className="mt-2 pl-5 text-[13px] text-on-dark-muted">
-        {demo.newsletter}
-      </p>
-    </div>
-  )
+  return <NewsletterForm />
 }
 
 function NewsletterForm() {
@@ -277,13 +253,13 @@ function NewsletterForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setState({ s: 'loading' })
-    const r = await post('/api/subscribe', { email })
+    const r = await subscribe(email)
     setState(r.ok ? { s: 'done' } : { s: 'error', msg: r.error })
   }
   if (state.s === 'done')
     return (
       <p role="status" className="max-w-md font-serif text-[22px] italic text-on-dark">
-        {footer.newsletterDone}
+        {staticDemo ? demo.newsletterDone : footer.newsletterDone}
       </p>
     )
   return (

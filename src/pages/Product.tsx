@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 
 import { JarTile, ProductCard, stockFor } from '../components/Cards'
 import { Badge, Button, Container, Crumb, OptionCard, QtyStepper, Skeleton } from '../components/ui'
-import { productPage as copy, products } from '../content'
+import { productPage as copy, products, shop } from '../content'
 import { productBySlug } from '../lib/pricing'
 import { useStock } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -91,8 +91,8 @@ function ProductView({ slug }: { slug: string }) {
                 <Skeleton className="h-4 w-44 !rounded-full" />
                 <span className="sr-only">{copy.checking}</span>
               </>
-            ) : stock.status === 'unavailable' || stock.status === 'error' ? (
-              <span className="text-muted">{copy.stockUnavailable}</span>
+            ) : stock.status === 'error' ? (
+              <span className="text-muted">{shop.stockError}</span>
             ) : soldOut ? (
               <span className="text-danger">{copy.soldOut}. The next batch is in the pan.</span>
             ) : n !== null && n < 6 ? (
